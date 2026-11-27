@@ -96,6 +96,7 @@ export function validateBloodPressure(bpString) {
 export function evaluateRisk(formData) {
   let score = 0;
   const tips = [];
+  const shortTips = [];
   const flags = [];
   const clinicalNotes = [];
 
@@ -120,12 +121,14 @@ export function evaluateRisk(formData) {
   if (age !== null && !isNaN(age)) {
     if (age < 20) {
       score += 1;
-      flags.push('Usia Terlalu Muda (<20 th)');
+      flags.push('Usia <20 th');
       tips.push('Usia ibu terlalu muda (<20 tahun). Perlu pemantauan lebih intensif dan antenatal care (ANC) teratur minimal 6 kali selama kehamilan.');
+      shortTips.push('Kontrol ANC rutin minimal 6x selama kehamilan.');
     } else if (age > 35) {
       score += 1;
-      flags.push('Usia Terlalu Tua (>35 th)');
+      flags.push('Usia >35 th');
       tips.push('Usia ibu berisiko tinggi (>35 tahun). Disarankan pemeriksaan berkala dan konsultasi dengan dokter spesialis kandungan (Sp.OG).');
+      shortTips.push('Konsultasi berkala ke dokter Sp.OG.');
     }
   }
 
@@ -133,16 +136,19 @@ export function evaluateRisk(formData) {
   if (bmi !== null && !isNaN(bmi)) {
     if (bmi < 18.5) {
       score += 1;
-      flags.push(`Kurus (IMT: ${bmi})`);
+      flags.push(`IMT Kurus (${bmi})`);
       tips.push(`Status gizi tergolong Kurus (IMT: ${bmi}). Tingkatkan asupan kalori dan protein seimbang, serta konsultasikan menu makanan dengan ahli gizi.`);
+      shortTips.push('Tingkatkan asupan kalori & protein seimbang.');
     } else if (bmi >= 25.0 && bmi < 30.0) {
       score += 1;
-      flags.push(`Kelebihan BB (IMT: ${bmi})`);
+      flags.push(`BB Lebih (${bmi})`);
       tips.push(`Status gizi tergolong Lebih (IMT: ${bmi}). Jaga pola makan bergizi seimbang serta batasi makanan berkalori tinggi atau terlalu manis.`);
+      shortTips.push('Jaga pola makan, kurangi gula & kalori berlebih.');
     } else if (bmi >= 30.0) {
       score += 2;
-      flags.push(`Obesitas (IMT: ${bmi})`);
+      flags.push(`Obesitas (${bmi})`);
       tips.push(`Status gizi tergolong Obesitas (IMT: ${bmi}). Risiko komplikasi kehamilan seperti diabetes gestasional dan hipertensi meningkat. Wajib konsultasi ke dokter dan ahli gizi.`);
+      shortTips.push('Atur pola makan bersama dokter & ahli gizi.');
     }
   }
 
@@ -150,16 +156,19 @@ export function evaluateRisk(formData) {
   if (!isNaN(systolic) && !isNaN(diastolic) && systolic > 0 && diastolic > 0) {
     if (systolic >= 140 || diastolic >= 90) {
       score += 2;
-      flags.push(`Hipertensi (${systolic}/${diastolic} mmHg)`);
+      flags.push(`Hipertensi (${systolic}/${diastolic})`);
       tips.push(`Tekanan darah tinggi terdeteksi (${systolic}/${diastolic} mmHg). Waspadai risiko pre-eklampsia. SEGERA jadwalkan pemeriksaan dengan dokter spesialis kandungan.`);
+      shortTips.push('Segera periksa ke Sp.OG, waspada pre-eklampsia.');
     } else if ((systolic >= 130 && systolic < 140) || (diastolic >= 85 && diastolic < 90)) {
       score += 1;
-      flags.push(`Prehipertensi (${systolic}/${diastolic} mmHg)`);
+      flags.push(`Prehipertensi (${systolic}/${diastolic})`);
       tips.push(`Tekanan darah berada di batas ambang tinggi (${systolic}/${diastolic} mmHg). Pantau tensi secara berkala, kurangi konsumsi garam berlebih, dan kelola stres.`);
+      shortTips.push('Pantau tensi rutin & kurangi konsumsi garam.');
     } else if (systolic < 90 || diastolic < 60) {
       score += 1;
-      flags.push(`Hipotensi (${systolic}/${diastolic} mmHg)`);
+      flags.push(`Hipotensi (${systolic}/${diastolic})`);
       tips.push(`Tekanan darah relatif rendah (${systolic}/${diastolic} mmHg). Hindari berdiri secara tiba-tiba dari posisi duduk/berbaring, perbanyak cairan tubuh, dan istirahat cukup.`);
+      shortTips.push('Perbanyak cairan, istirahat & bangun perlahan.');
     }
   }
 
@@ -167,8 +176,9 @@ export function evaluateRisk(formData) {
   if (!isNaN(lila) && lila > 0) {
     if (lila < 23.5) {
       score += 2;
-      flags.push(`KEK (LILA: ${lila} cm)`);
+      flags.push(`KEK (${lila} cm)`);
       tips.push(`Ukuran LILA < 23.5 cm menunjukkan indikasi Kekurangan Energi Kronis (KEK). Dianjurkan memperoleh biskuit PMT (Pemberian Makanan Tambahan) dan suplemen zat besi/asam folat.`);
+      shortTips.push('Konsumsi PMT, tablet zat besi & asam folat.');
     }
   }
 
@@ -184,29 +194,36 @@ export function evaluateRisk(formData) {
 
     if (name === 'Mual-Muntah') {
       score += 1 * multiplier;
-      flags.push(`Mual-Muntah (${freqLabel})`);
+      flags.push('Mual-Muntah');
       tips.push(`Mual & muntah (${freqLabel}): Makan porsi kecil namun sering (5–6 kali sehari). Hindari makanan berlemak/berbau tajam. Jika muntah berulang (>5 kali/hari) atau lemas, segera ke fasilitas kesehatan.`);
+      shortTips.push('Makan porsi kecil tapi sering; ke faskes bila muntah >5x/hari.');
     } else if (name === 'Mual') {
       score += 0.5 * multiplier;
       tips.push(`Mual (${freqLabel}): Konsumsi biskuit kering sebelum bangun dari tempat tidur dan minum air hangat sedikit-sedikit.`);
+      shortTips.push('Konsumsi biskuit kering & air hangat sedikit-sedikit.');
     } else if (name === 'Sakit Kepala') {
       score += 1 * multiplier;
-      flags.push(`Sakit Kepala (${freqLabel})`);
+      flags.push('Sakit Kepala');
       tips.push(`Sakit kepala (${freqLabel}): Waspadai gejala penyerta pre-eklampsia. Pastikan tekanan darah terkontrol dan istirahat cukup.`);
+      shortTips.push('Istirahat cukup & pantau tekanan darah.');
     } else if (name === 'Nyeri Perut Bawah') {
       score += 1 * multiplier;
-      flags.push(`Nyeri Perut Bawah (${freqLabel})`);
+      flags.push('Nyeri Perut');
       tips.push(`Nyeri perut bawah (${freqLabel}): Istirahat tirah baring (bedrest). Jika disertai flek darah atau kram hebat, segera ke faskes.`);
+      shortTips.push('Istirahat cukup; segera ke faskes bila disertai flek.');
     } else if (name === 'Nyeri Ulu Hati') {
       score += 0.5 * multiplier;
       tips.push(`Nyeri ulu hati (${freqLabel}): Hindari makanan asam/pedas dan jangan langsung berbaring setelah makan.`);
+      shortTips.push('Hindari makanan pedas/asam & jangan langsung rebahan.');
     } else if (name === 'Pusing') {
       score += 1 * multiplier;
-      flags.push(`Pusing (${freqLabel})`);
+      flags.push('Pusing');
       tips.push(`Pusing (${freqLabel}): Cukupi konsumsi zat besi/tablet tambah darah dan hindari perubahan posisi tubuh secara mendadak.`);
+      shortTips.push('Rutin minum tablet tambah darah.');
     } else {
       if (frequency === 'Sering') score += 0.5;
       tips.push(`Keluhan ${name} (${freqLabel}): Konsultasikan perkembangan keluhan ini saat kontrol dengan bidan/dokter.`);
+      shortTips.push(`Sampaikan keluhan ${name.toLowerCase()} saat kontrol.`);
     }
   });
 
@@ -214,8 +231,9 @@ export function evaluateRisk(formData) {
   if (formData.everPregnant === 'Ya') {
     if (formData.previousPregnancyRisk === 'Risiko tinggi') {
       score += 2;
-      flags.push('Riwayat Kehamilan Risiko Tinggi');
+      flags.push('Riwayat Risiko Tinggi');
       tips.push('Terdapat riwayat komplikasi atau risiko tinggi pada kehamilan sebelumnya. Konsultasikan rencana persalinan dan pemantauan khusus dengan dokter spesialis.');
+      shortTips.push('Rencanakan pemantauan khusus bersama Sp.OG.');
     }
   } else if (childOrder === '1') {
     clinicalNotes.push('Primigravida (kehamilan pertama): Berikan edukasi komprehensif mengenai persiapan persalinan, tanda bahaya kehamilan, dan perawatan nifas.');
@@ -224,12 +242,14 @@ export function evaluateRisk(formData) {
   // Rule 7: Paritas (Anak Ke-)
   if (childOrder === '>4') {
     score += 2;
-    flags.push('Grande Multipara (Anak > 4)');
+    flags.push('Anak >4');
     tips.push('Kategori Grande Multipara (kehamilan ke-5 ke atas) memiliki risiko atonia uteri atau posisi plasenta abnormal. Dianjurkan merencanakan persalinan di fasilitas kesehatan rujukan/RS.');
+    shortTips.push('Rencanakan persalinan di faskes rujukan / RS.');
   } else if (childOrder === '4') {
     score += 1;
-    flags.push('Multipara Tinggi (Anak ke-4)');
+    flags.push('Anak ke-4');
     tips.push('Kehamilan anak ke-4 memerlukan pengawasan ekstra terhadap kekuatan kontraksi dan kondisi jalan lahir saat mendekati persalinan.');
+    shortTips.push('Pantau rutin menjelang persalinan.');
   } else if (childOrder === '1' && formData.everPregnant === 'Ya') {
     clinicalNotes.push('Kehamilan anak pertama dengan riwayat kehamilan sebelumnya: Pantau perkembangan janin secara rutin dan bekali ibu pengetahuan tanda awal persalinan.');
   }
@@ -241,13 +261,16 @@ export function evaluateRisk(formData) {
 
   if (score >= 2) {
     level = 'tinggi';
-    title = 'Kondisi Risiko Tinggi';
-    message = 'Berdasarkan data pemeriksaan, terdeteksi indikator risiko yang memerlukan perhatian khusus. Disarankan melakukan pemantauan antenatal care (ANC) lebih intensif dan konsultasi ke fasilitas kesehatan rujukan / dokter spesialis kandungan (Sp.OG).';
+    title = 'Risiko Tinggi';
+    message = 'Perlu pemantauan intensif dan konsultasi ke dokter Sp.OG.';
   } else {
     level = 'rendah';
-    title = 'Kondisi Risiko Rendah';
-    message = 'Data pemeriksaan kehamilan menunjukkan kondisi yang baik dan stabil. Teruskan pola hidup sehat, cukupi asupan nutrisi dan cairan, serta lakukan pemeriksaan kehamilan secara berkala sesuai jadwal.';
+    title = 'Risiko Rendah';
+    message = 'Kondisi stabil. Lanjutkan kontrol ANC rutin dan pola hidup sehat.';
     tips.push('Lanjutkan konsumsi tablet tambah darah / vitamin asam folat dan jadwalkan kontrol ANC sesuai usia kandungan.');
+    if (shortTips.length === 0) {
+      shortTips.push('Lanjutkan tablet tambah darah, asam folat & kontrol rutin.');
+    }
   }
 
   const activeComplaintsText = complaintItems
@@ -268,11 +291,15 @@ export function evaluateRisk(formData) {
     message,
     flags,
     tips,
+    shortTips: Array.from(new Set(shortTips)),
     clinicalNotes,
     patientData: {
+      idSubjek: formData.idSubjek || '',
       nik: nikValue,
       patientId: nikValue,
       age,
+      height: formData.height || '',
+      weight: formData.weight || '',
       bmi,
       bmiCategory: getBMICategory(bmi),
       bloodPressure: finalBP,

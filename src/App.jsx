@@ -89,7 +89,11 @@ function hydrateFormFromRecord(savedData, nikValue) {
     hasCustomComplaint = Boolean(savedData.hasCustomComplaint);
     customComplaintName = savedData.customComplaintName || '';
     customComplaintFrequency = savedData.customComplaintFrequency || 'Sering';
-  } else if (typeof savedData.complaint === 'string' && savedData.complaint && savedData.complaint !== 'Tidak Ada Keluhan') {
+  } else if (
+    typeof savedData.complaint === 'string' &&
+    savedData.complaint.trim() &&
+    !/^(-|tidak\s+ada(?:\s+keluhan)?|t\.?a\.?k\.?)$/i.test(savedData.complaint.trim())
+  ) {
     const parts = savedData.complaint.split(',').map((s) => s.trim()).filter(Boolean);
     const customNames = [];
 
@@ -97,8 +101,10 @@ function hydrateFormFromRecord(savedData, nikValue) {
       const m = part.match(/^(.+?)\s*\((Sering|Jarang|Tidak Pernah)\)$/i);
       const name = m ? m[1].trim() : part;
       const freq = m ? m[2] : 'Sering';
-      if (COMPLAINT_LIST.includes(name)) {
-        complaintsMap[name] = { selected: true, frequency: freq };
+      if (/^(-|tidak\s+ada(?:\s+keluhan)?|t\.?a\.?k\.?)$/i.test(name)) return;
+      const matchedItem = COMPLAINT_LIST.find((item) => item.toLowerCase() === name.toLowerCase());
+      if (matchedItem) {
+        complaintsMap[matchedItem] = { selected: true, frequency: freq };
       } else {
         customNames.push(name);
         customComplaintFrequency = freq;
