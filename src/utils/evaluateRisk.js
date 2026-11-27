@@ -5,15 +5,6 @@
  * Klasifikasi Hasil Akhir:
  * - Risiko Rendah (Score < 2)
  * - Risiko Tinggi (Score >= 2)
- *
- * Rules:
- * 1. Usia Ibu (4T: Terlalu Muda < 20 thn atau Terlalu Tua > 35 thn)
- * 2. IMT (Indeks Massa Tubuh: Kurus < 18.5, Lebih 25-29.9, Obesitas >= 30)
- * 3. Tekanan Darah (Hipertensi >=140/90, Prehipertensi, Hipotensi <90/60)
- * 4. LILA (Lingkar Lengan Atas < 23.5 cm -> Kekurangan Energi Kronis / KEK)
- * 5. Keluhan dengan Frekuensi (Sering = 100%, Jarang = 50%, Tidak Pernah = 0)
- * 6. Riwayat Kehamilan Berisiko Tinggi (Jika Pernah Hamil = Ya)
- * 7. Paritas / Anak ke-berapa (Grande Multipara > 4, Multipara Tinggi = 4)
  */
 
 export function calculateBMI(heightCm, weightKg) {
@@ -38,16 +29,68 @@ export function getBMICategory(bmi) {
  */
 export function parseBloodPressure(bpString) {
   if (!bpString || typeof bpString !== 'string') return { systolic: null, diastolic: null };
-  const parts = bpString.split(/[\/\-]/);
-  if (parts.length >= 2) {
-    const sys = parseFloat(parts[0].trim());
-    const dia = parseFloat(parts[1].trim());
+  const match = bpString.trim().match(/^(\d{2,3})\s*[\/\-]\s*(\d{2,3})$/);
+  if (!match) return { systolic: null, diastolic: null };
+
+  const sys = parseInt(match[1], 10);
+  const dia = parseInt(match[2], 10);
+  return {
+    systolic: !isNaN(sys) ? sys : null,
+    diastolic: !isNaN(dia) ? dia : null
+  };
+}
+
+/**
+ * Validasi tekanan darah untuk mencegah salah ketik yang melewatkan deteksi hipertensi
+ */
+export function validateBloodPressure(bpString) {
+  const { systolic, diastolic } = parseBloodPressure(bpString);
+  if (systolic === null || diastolic === null) {
     return {
-      systolic: !isNaN(sys) ? sys : null,
-      diastolic: !isNaN(dia) ? dia : null
+      valid: false,
+      systolic: null,
+      diastolic: null,
+      error: 'Gunakan format Sistole/Diastole, misalnya 120/80'
     };
   }
-  return { systolic: null, diastolic: null };
+  if (systolic < 70 || systolic > 220 || diastolic < 40 || diastolic > 140) {
+    return {
+      valid: false,
+      systolic,
+      diastolic,
+      error: 'Nilai tekanan darah di luar rentang wajar (Sistole 70–220, Diastole 40–140).'
+    };
+  }
+  if (systolic <= diastolic) {
+    return {
+      valid: false,
+      systolic,
+      diastolic,
+      error: 'Nilai sistole (angka pertama) harus lebih besar dari diastole.'
+    };
+  }
+
+  let statusLabel = 'Normal';
+  let tone = 'emerald';
+  if (systolic >= 140 || diastolic >= 90) {
+    statusLabel = 'Hipertensi';
+    tone = 'rose';
+  } else if ((systolic >= 130 && systolic < 140) || (diastolic >= 85 && diastolic < 90)) {
+    statusLabel = 'Prehipertensi';
+    tone = 'amber';
+  } else if (systolic < 90 || diastolic < 60) {
+    statusLabel = 'Hipotensi';
+    tone = 'amber';
+  }
+
+  return {
+    valid: true,
+    systolic,
+    diastolic,
+    statusLabel,
+    tone,
+    formatted: `${systolic}/${diastolic}`
+  };
 }
 
 export function evaluateRisk(formData) {
@@ -56,13 +99,12 @@ export function evaluateRisk(formData) {
   const flags = [];
   const clinicalNotes = [];
 
-  const age = formData.age !== '' && formData.age !== null 
-    ? parseInt(formData.age, 10) 
+  const age = formData.age !== '' && formData.age !== null
+    ? parseInt(formData.age, 10)
     : null;
 
   const bmi = calculateBMI(formData.height, formData.weight);
 
-  // Ambil sistole dan diastole baik dari field terpisah atau string tekanan darah terpadu
   let systolic = parseFloat(formData.systolic);
   let diastolic = parseFloat(formData.diastolic);
   if ((isNaN(systolic) || isNaN(diastolic)) && formData.bloodPressure) {
@@ -141,31 +183,25 @@ export function evaluateRisk(formData) {
     const freqLabel = frequency === 'Sering' ? 'Sering' : 'Jarang';
 
     if (name === 'Mual-Muntah') {
-      const addedScore = 1 * multiplier;
-      score += addedScore;
+      score += 1 * multiplier;
       flags.push(`Mual-Muntah (${freqLabel})`);
       tips.push(`Mual & muntah (${freqLabel}): Makan porsi kecil namun sering (5–6 kali sehari). Hindari makanan berlemak/berbau tajam. Jika muntah berulang (>5 kali/hari) atau lemas, segera ke fasilitas kesehatan.`);
     } else if (name === 'Mual') {
-      const addedScore = 0.5 * multiplier;
-      score += addedScore;
+      score += 0.5 * multiplier;
       tips.push(`Mual (${freqLabel}): Konsumsi biskuit kering sebelum bangun dari tempat tidur dan minum air hangat sedikit-sedikit.`);
     } else if (name === 'Sakit Kepala') {
-      const addedScore = 1 * multiplier;
-      score += addedScore;
+      score += 1 * multiplier;
       flags.push(`Sakit Kepala (${freqLabel})`);
       tips.push(`Sakit kepala (${freqLabel}): Waspadai gejala penyerta pre-eklampsia. Pastikan tekanan darah terkontrol dan istirahat cukup.`);
     } else if (name === 'Nyeri Perut Bawah') {
-      const addedScore = 1 * multiplier;
-      score += addedScore;
+      score += 1 * multiplier;
       flags.push(`Nyeri Perut Bawah (${freqLabel})`);
       tips.push(`Nyeri perut bawah (${freqLabel}): Istirahat tirah baring (bedrest). Jika disertai flek darah atau kram hebat, segera ke faskes.`);
     } else if (name === 'Nyeri Ulu Hati') {
-      const addedScore = 0.5 * multiplier;
-      score += addedScore;
+      score += 0.5 * multiplier;
       tips.push(`Nyeri ulu hati (${freqLabel}): Hindari makanan asam/pedas dan jangan langsung berbaring setelah makan.`);
     } else if (name === 'Pusing') {
-      const addedScore = 1 * multiplier;
-      score += addedScore;
+      score += 1 * multiplier;
       flags.push(`Pusing (${freqLabel})`);
       tips.push(`Pusing (${freqLabel}): Cukupi konsumsi zat besi/tablet tambah darah dan hindari perubahan posisi tubuh secara mendadak.`);
     } else {
@@ -181,8 +217,8 @@ export function evaluateRisk(formData) {
       flags.push('Riwayat Kehamilan Risiko Tinggi');
       tips.push('Terdapat riwayat komplikasi atau risiko tinggi pada kehamilan sebelumnya. Konsultasikan rencana persalinan dan pemantauan khusus dengan dokter spesialis.');
     }
-  } else {
-    clinicalNotes.push('Primigravida (kehamilan pertama): Berikan edukasi komprehensif mengenai persiapan persalinan dan tanda-tanda bahaya kehamilan.');
+  } else if (childOrder === '1') {
+    clinicalNotes.push('Primigravida (kehamilan pertama): Berikan edukasi komprehensif mengenai persiapan persalinan, tanda bahaya kehamilan, dan perawatan nifas.');
   }
 
   // Rule 7: Paritas (Anak Ke-)
@@ -194,8 +230,8 @@ export function evaluateRisk(formData) {
     score += 1;
     flags.push('Multipara Tinggi (Anak ke-4)');
     tips.push('Kehamilan anak ke-4 memerlukan pengawasan ekstra terhadap kekuatan kontraksi dan kondisi jalan lahir saat mendekati persalinan.');
-  } else if (childOrder === '1') {
-    clinicalNotes.push('Kehamilan anak pertama: Bekali ibu dengan pengetahuan tanda awal persalinan dan perawatan nifas.');
+  } else if (childOrder === '1' && formData.everPregnant === 'Ya') {
+    clinicalNotes.push('Kehamilan anak pertama dengan riwayat kehamilan sebelumnya: Pantau perkembangan janin secara rutin dan bekali ibu pengetahuan tanda awal persalinan.');
   }
 
   // Level Risiko Final (Klasifikasi 2 Level: Rendah vs Tinggi)
@@ -214,15 +250,16 @@ export function evaluateRisk(formData) {
     tips.push('Lanjutkan konsumsi tablet tambah darah / vitamin asam folat dan jadwalkan kontrol ANC sesuai usia kandungan.');
   }
 
-  // Siapkan teks ringkasan keluhan aktif
   const activeComplaintsText = complaintItems
-    .filter(c => c.frequency && c.frequency !== 'Tidak Pernah')
-    .map(c => `${c.name} (${c.frequency})`)
+    .filter((c) => c.frequency && c.frequency !== 'Tidak Pernah')
+    .map((c) => `${c.name} (${c.frequency})`)
     .join(', ');
 
   const finalBP = (systolic && diastolic)
     ? `${systolic}/${diastolic} mmHg`
     : (formData.bloodPressure || '-');
+
+  const nikValue = formData.nik || formData.patientId || '';
 
   return {
     score: parseFloat(score.toFixed(1)),
@@ -233,15 +270,19 @@ export function evaluateRisk(formData) {
     tips,
     clinicalNotes,
     patientData: {
-      patientId: formData.patientId,
-      age: age,
-      bmi: bmi,
+      nik: nikValue,
+      patientId: nikValue,
+      age,
+      bmi,
       bmiCategory: getBMICategory(bmi),
       bloodPressure: finalBP,
       upperArmCircumference: lila ? `${lila} cm` : '-',
       complaintText: activeComplaintsText || 'Tidak Ada Keluhan',
       everPregnant: formData.everPregnant,
-      childOrder: formData.childOrder
+      previousPregnancyRisk: formData.everPregnant === 'Ya' ? formData.previousPregnancyRisk : '-',
+      childOrder: formData.childOrder,
+      diagnosis: formData.diagnosis || '-',
+      palpation: formData.palpation || '-'
     }
   };
 }
