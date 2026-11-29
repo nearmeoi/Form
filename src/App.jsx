@@ -709,7 +709,7 @@ function App() {
                       <div>
                         <p className="font-semibold text-blue-950">Data pasien ditemukan!</p>
                         <p className="text-blue-800/85 text-[11px] mt-0.5">
-                          Umur {localNikMatch.patientData.age || '-'} th · IMT {localNikMatch.patientData.bmi || '-'} · TD {localNikMatch.patientData.bloodPressure || '-'}. Klik <strong>Lanjut</strong> untuk mengisi otomatis.
+                          Umur {localNikMatch.patientData.age || '-'} th, IMT {localNikMatch.patientData.bmi || '-'}, TD {localNikMatch.patientData.bloodPressure || '-'}. Klik <strong>Lanjut</strong> untuk mengisi otomatis.
                         </p>
                       </div>
                     </div>
@@ -1135,13 +1135,13 @@ function App() {
                     <div>
                       <span className="text-slate-500 block text-[11px]">Umur / IMT</span>
                       <span className="font-semibold text-slate-900">
-                        {formData.age} th · {liveBMI || '-'}
+                        {formData.age} th / {liveBMI || '-'}
                       </span>
                     </div>
                     <div>
                       <span className="text-slate-500 block text-[11px]">TD / LILA</span>
                       <span className="font-semibold text-slate-900">
-                        {formData.bloodPressure} · {formData.upperArmCircumference} cm
+                        {formData.bloodPressure} / {formData.upperArmCircumference} cm
                       </span>
                     </div>
                   </div>

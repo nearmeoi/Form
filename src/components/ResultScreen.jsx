@@ -80,8 +80,8 @@ export default function ResultScreen({
   const usiaVal = rec.usia !== undefined && rec.usia !== '' ? `${rec.usia} th` : (patientData.age ? `${patientData.age} th` : '-');
   const tbVal = rec.tb !== undefined && rec.tb !== '' ? rec.tb : patientData.height;
   const bbVal = rec.bb !== undefined && rec.bb !== '' ? rec.bb : patientData.weight;
-  const fisikVal = tbVal && bbVal ? `${tbVal} cm · ${bbVal} kg` : '-';
-  const imtTag = patientData.bmi ? `IMT ${patientData.bmi} · ${patientData.bmiCategory?.category || ''}` : '';
+  const fisikVal = tbVal && bbVal ? `${tbVal} cm / ${bbVal} kg` : '-';
+  const imtTag = patientData.bmi ? `IMT ${patientData.bmi} (${patientData.bmiCategory?.category || ''})` : '';
 
   const bpVal = rec.sistolik && rec.diastolik
     ? `${rec.sistolik}/${rec.diastolik}`
@@ -94,7 +94,7 @@ export default function ResultScreen({
   // G / P / A dalam bahasa manusia
   const hasGPA = rec.gravida !== undefined && rec.gravida !== '';
   const hamilMain = hasGPA ? `Hamil ke-${rec.gravida}` : `Anak ke-${patientData.childOrder || '-'}`;
-  const hamilSub = hasGPA ? `${rec.paritas} lahir · ${rec.abortus} gugur` : '';
+  const hamilSub = hasGPA ? `${rec.paritas} lahir, ${rec.abortus} gugur` : '';
 
   // TFU / Leopold / DJJ dalam bahasa manusia
   const janinParts = [];
@@ -107,7 +107,7 @@ export default function ResultScreen({
   if (rec.djj !== undefined && rec.djj !== '') {
     janinParts.push(`DJJ ${rec.djj}`);
   }
-  const janinVal = janinParts.length > 0 ? janinParts.join(' · ') : 'Belum diperiksa';
+  const janinVal = janinParts.length > 0 ? janinParts.join(', ') : 'Belum diperiksa';
 
   const gejalaVal = rec.gejala || (patientData.complaintText === 'Tidak Ada Keluhan' ? 'Tidak ada' : patientData.complaintText) || 'Tidak ada';
   const displayTips = (shortTips.length > 0 ? shortTips : tips).slice(0, 4);
@@ -117,7 +117,7 @@ export default function ResultScreen({
 
   const handleCopySummary = async () => {
     const lines = [
-      `${isHigh ? 'Risiko Tinggi' : 'Risiko Rendah'} · NIK ${nikDisplay}`,
+      `${isHigh ? 'Risiko Tinggi' : 'Risiko Rendah'} | NIK ${nikDisplay}`,
       `Usia: ${usiaVal} | Fisik: ${fisikVal}${imtTag ? ` (${imtTag})` : ''}`,
       `Tensi: ${bpVal} mmHg | LiLA: ${lilaVal}${lilaTag ? ` (${lilaTag})` : ''}`,
       `Kehamilan: ${hamilMain}${hamilSub ? ` (${hamilSub})` : ''}`,
@@ -206,14 +206,13 @@ export default function ResultScreen({
                     {nikDisplay}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${
                       isSynced
                         ? 'bg-blue-50/80 text-blue-700 border-blue-200/70'
                         : 'bg-amber-50/80 text-amber-700 border-amber-200/70'
                     }`}
                     title={syncError || ''}
                   >
-                    <span className={`w-1.5 h-1.5 rounded-full ${isSynced ? 'bg-blue-600' : 'bg-amber-500'}`} />
                     {isSynced ? 'Tersimpan' : 'Lokal'}
                   </span>
                   {isSyncProblem && onRetrySync && (
@@ -302,9 +301,8 @@ export default function ResultScreen({
                   {flags.map((flag, idx) => (
                     <span
                       key={idx}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-rose-50/85 text-rose-700 border border-rose-200/80"
+                      className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-rose-50/85 text-rose-700 border border-rose-200/80"
                     >
-                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                       {flag}
                     </span>
                   ))}
@@ -313,16 +311,18 @@ export default function ResultScreen({
 
               {/* Saran Singkat */}
               {displayTips.length > 0 && (
-                <div className="liquid-glass-subcard rounded-2xl px-4 py-3 space-y-1.5">
+                <div className="liquid-glass-subcard rounded-2xl px-4 py-3 space-y-2">
                   <span className="text-[11px] font-semibold text-slate-500 block">Saran</span>
-                  <ul className="space-y-1.5">
+                  <div className="divide-y divide-white/60">
                     {displayTips.map((tip, idx) => (
-                      <li key={idx} className="text-xs text-slate-800 flex items-start gap-2 leading-relaxed">
-                        <span className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${isHigh ? 'bg-rose-500' : 'bg-blue-600'}`} />
-                        <span>{tip}</span>
-                      </li>
+                      <p
+                        key={idx}
+                        className={`text-xs text-slate-800 leading-relaxed ${idx > 0 ? 'pt-2 mt-2' : ''}`}
+                      >
+                        {tip}
+                      </p>
                     ))}
-                  </ul>
+                  </div>
                 </div>
               )}
 
